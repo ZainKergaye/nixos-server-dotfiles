@@ -6,6 +6,12 @@ keys:
   - &node4 age1hw6su42smujtdjvztje7kcy9jqc49s2lntyju5rgxqqpaltxnprqfwv0m0
 
 creation_rules:
+  - path_regex: secrets/node3-ssh\.yaml$
+    key_groups:
+      - age: [*main, *node3]
+  - path_regex: secrets/node4-ssh\.yaml$
+    key_groups:
+      - age: [*main, *node4]
   # Each UPS monitor authenticates to main's upsd with this shared password.
   # SOPS encrypts it independently for every participating host.
   - path_regex: secrets/ups\.yaml$

@@ -1,4 +1,13 @@
-{ ... }: {
+{ config, userName, ... }: {
+  sops.secrets.node3-ssh = {
+    sopsFile = ../../secrets/node3-ssh.yaml;
+    key = "data";
+    owner = userName;
+    mode = "0400";
+  };
+  programs.ssh.extraConfig = ''
+    IdentityFile ${config.sops.secrets.node3-ssh.path}
+  '';
   imports = [
     ./disk.nix
     ./gpu.nix

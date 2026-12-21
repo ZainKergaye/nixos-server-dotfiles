@@ -1,4 +1,13 @@
-{ ... }: {
+{ config, userName, ... }: {
+  sops.secrets.node4-ssh = {
+    sopsFile = ../../secrets/node4-ssh.yaml;
+    key = "data";
+    owner = userName;
+    mode = "0400";
+  };
+  programs.ssh.extraConfig = ''
+    IdentityFile ${config.sops.secrets.node4-ssh.path}
+  '';
   lanNode = {
     enable = true;
     address = "10.10.10.14";
