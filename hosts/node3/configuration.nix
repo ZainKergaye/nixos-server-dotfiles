@@ -4,6 +4,7 @@
     key = "data";
     owner = userName;
     mode = "0400";
+    path = "/home/${userName}/.ssh/id_ed25519_sops";
   };
   programs.ssh.extraConfig = ''
     IdentityFile ${config.sops.secrets.node3-ssh.path}
