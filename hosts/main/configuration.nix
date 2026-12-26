@@ -7,6 +7,7 @@
   imports = [
     ./gpu.nix
     ./disk.nix
+    ./drawing-inventory.nix
   ];
   networking.firewall = {
     enable = true;

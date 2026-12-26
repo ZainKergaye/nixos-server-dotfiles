@@ -18,7 +18,11 @@ Update the package path in `hosts/node4/drawing-inventory.nix` and submit the do
 
 ## Access the API
 
-Forward node4's loopback port over SSH from the homelab LAN or VPN, then open [the API docs](http://127.0.0.1:3002/docs).
+Outside users can use [the public API docs](https://drawings.kergaye.com:3002/docs) once the firewall path and certificate are ready. Cloudflare DDNS maintains a DNS-only IPv4 record for `drawings.kergaye.com`. Caddy on `main` serves HTTPS on TCP port 3002 and proxies requests to node4. The node4 firewall accepts backend traffic from `main`.
+
+If `main`'s WAN interface is behind another router, forward TCP port 3002 on that router to TCP port 3002 on `main`'s WAN IPv4 address. ACME validates the certificate through Cloudflare DNS.
+
+For direct access over the homelab LAN or VPN, forward node4's loopback port over SSH and open [the local API docs](http://127.0.0.1:3002/docs).
 
 ```sh
 ssh -N -L 3002:127.0.0.1:3002 server@10.10.10.14
