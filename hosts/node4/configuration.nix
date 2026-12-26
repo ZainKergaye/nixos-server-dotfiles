@@ -13,7 +13,10 @@
     enable = true;
     address = "10.10.10.14";
   };
-  imports = [ ./disk.nix ];
+  imports = [
+    ./disk.nix
+    ./drawing-inventory.nix
+  ];
 
   services.pcscd.enable = true;
   programs.gnupg.agent = {
