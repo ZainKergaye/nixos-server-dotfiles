@@ -5,11 +5,14 @@ addresses are intentionally static:
 
 | Host | Address | Direct DNS name |
 | --- | --- | --- |
-| main | `10.10.10.1` | `main.home` |
-| node1 | `10.10.10.11` | `node1.home` |
-| node2 | `10.10.10.12` | `node2.home` |
-| node3 | `10.10.10.13` | `node3.home` |
-| node4 | `10.10.10.14` | `node4.home` |
+| main | `10.10.10.1` | `main.s` |
+| node1 | `10.10.10.11` | `node1.s` |
+| node2 | `10.10.10.12` | `node2.s` |
+| node3 | `10.10.10.15` | `node3.s` |
+| node4 | `10.10.10.14` | `node4.s` |
+
+The direct names come from `router.lanHosts` in `nixos-modules/router/default.nix`;
+each node's address is set by `lanNode.address` in its `hosts/<host>/configuration.nix`.
 
 ## Adding a web service
 
@@ -18,9 +21,9 @@ Add a hostname-to-upstream route under `reverse_proxy.routes` in
 
 ```nix
 reverse_proxy.routes = {
-  "immich.home" = "10.10.10.11:2283";
-  "jellyfin.home" = "10.10.10.11:8096";
-  # "service.home" = "10.10.10.12:PORT";
+  "immich.s" = "10.10.10.15:2283";
+  "homebridge.s" = "10.10.10.11:8581";
+  # "service.s" = "10.10.10.12:PORT";
 };
 ```
 
@@ -39,7 +42,7 @@ Every host runs the Prometheus node exporter on port `9100`.  Its firewall rule
 only permits the collector on `main` (`10.10.10.1`).  `main` runs the single
 Prometheus server and Grafana; Grafana uses the local Prometheus datasource, so
 all hosts are available from one dashboard.  Grafana listens on port `3000`.
-Use `http://grafana.home` from the LAN; Caddy exposes it through the existing
+Use `http://grafana.s` from the LAN; Caddy exposes it through the existing
 LAN-only reverse proxy rule.
 
 To add a metrics-capable service, expose its Prometheus endpoint, append a
@@ -49,7 +52,7 @@ automatically on `main`.
 
 ## Scrypted and HomeKit Secure Video
 
-`node1` runs Scrypted at `http://scrypted.home`; its direct HTTPS endpoint is
+`node1` runs Scrypted at `http://scrypted.s`; its direct HTTPS endpoint is
 also available at `https://10.10.10.11:10443` with a self-signed certificate.
 Scrypted is intentionally reachable without its own login. It is available
 from `10.10.10.0/24`, connected WireGuard clients (`10.100.0.0/24`), and the
@@ -108,25 +111,26 @@ UI; this state remains available across NixOS rebuilds.
 
 ## Immich
 
-`node1` runs authenticated Immich at `http://immich.home` on the LAN and
-directly at `http://10.10.10.11:2283` from connected WireGuard clients. The
+`node3` runs authenticated Immich at `http://immich.s` on the LAN and
+directly at `http://10.10.10.15:2283` from connected WireGuard clients. The
 service is not exposed on the WAN. Register the first account through the
 **Getting Started** page; that account becomes the administrator. Do not
 disable Immich authentication.
 
 
 Immich stores originals, generated thumbnails/transcodes, and its automatic
-database dumps below `/var/lib/immich`. Node 1 mounts the NFSv4 export
-`10.10.10.12:/srv/backups/immich` on demand and runs Borg daily at 03:30,
-retaining 7 daily, 4 weekly, and 12 monthly archives. The repository is
-initialized automatically at `/mnt/immich-backup/borg`; Node 2 permits NFSv4
-only from Node 1. Both the NFS server and export path are configurable through
-`immich.backup.nfsServer` and `immich.backup.nfsExport`.
+database dumps below `/var/lib/immich`. Node 3 mounts the NAS's NFSv4 export
+`10.10.10.39:/Docker` on demand at `/mnt/immich-backup` and runs Borg daily at
+03:30, retaining 7 daily, 4 weekly, and 12 monthly archives. The repository is
+initialized automatically at `/mnt/immich-backup/immich-node3-backup`. The NFS
+server, export, mount point, and repository directory are configurable through
+`immich.backup.nfsServer`, `immich.backup.nfsExport`,
+`immich.backup.mountPoint`, and `immich.backup.repositoryName`.
 
-The default Borg mode is unencrypted because the dedicated NFS server is on the
-trusted LAN. To encrypt archives, set `immich.backup.borgEncryptionMode` and
-provide `immich.backup.borgPassCommand` pointing to a separately provisioned
-secret file; never place the passphrase in Git.
+The default Borg mode is unencrypted because the NAS is on the trusted LAN.
+To encrypt archives, set `immich.backup.borgEncryptionMode` and provide
+`immich.backup.borgPassCommand` pointing to a separately provisioned secret
+file; never place the passphrase in Git.
 
 ### Initial 30 GB import
 
@@ -136,12 +140,12 @@ API Keys**, run the current Immich CLI on that computer:
 
 ```sh
 npm install -g @immich/cli
-immich login http://10.10.10.11:2283/api YOUR_API_KEY
+immich login http://10.10.10.15:2283/api YOUR_API_KEY
 immich upload --dry-run --recursive /path/to/photo-library
 immich upload --recursive /path/to/photo-library
 ```
 
-Use the Node 1 address over WireGuard when importing remotely. The CLI hashes
+Use the Node 3 address over WireGuard when importing remotely. The CLI hashes
 files and Immich deduplicates them, so retries are safe; keep the source copy
 until the import and off-node backup have both been verified.
 
@@ -248,10 +252,14 @@ sandbox runtime before enabling unattended OpenHands jobs.
 
 ## Continuous deployment with Comin
 
-Every host runs Comin in pull mode. It polls the repository's `main` branch
-every 60 seconds and deploys the matching `nixosConfigurations.<hostname>`
-output. Comin retains recent successful and bootable deployments, so a failed
-commit does not replace the current system. Its Prometheus exporter is exposed
+Every host runs Comin in pull mode. It polls the repository's `master` branch
+every 60 seconds and switches to the matching `nixosConfigurations.<hostname>`
+output, so a merge to `master` reaches every affected host within about a
+minute. Each host also watches its own `testing-<hostname>` branch (for example
+`testing-node4`) and deploys it in test mode: the configuration is activated
+but not made the boot default, so a reboot returns the host to `master`.
+Comin retains recent successful and bootable deployments, so a failed commit
+does not replace the current system. Its Prometheus exporter is exposed
 only to the central collector on port `4243`; Grafana provisions a **Comin
 Deployments** dashboard for exporter availability, each host's last reported
 commit and deployment status, and fetch results grouped by remote and status.
