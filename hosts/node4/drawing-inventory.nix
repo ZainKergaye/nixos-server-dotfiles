@@ -16,9 +16,10 @@ in
     SECRET_KEY_BASE=${config.sops.placeholder.drawing-inventory-secret-key-base}
   '';
 
-  networking.firewall.extraCommands = ''
-    iptables -w -A nixos-fw -p tcp -s ${config.lanNode.gateway} -d ${config.lanNode.address} --dport 3002 -j ACCEPT
-  '';
+  services.tailscale = {
+    enable = true;
+    openFirewall = false;
+  };
 
   systemd.services.drawing-inventory = {
     description = "Drawing Inventory API";
@@ -38,7 +39,7 @@ in
       StateDirectoryMode = "0700";
       UMask = "0077";
       ExecStartPre = "${package}/bin/drawing-inventory-rails db:prepare";
-      ExecStart = "${package}/bin/drawing-inventory --bind tcp://127.0.0.1:3002 --bind tcp://${config.lanNode.address}:3002";
+      ExecStart = "${package}/bin/drawing-inventory --bind tcp://127.0.0.1:3002";
       Restart = "on-failure";
       RestartSec = "5s";
     };
