@@ -5,6 +5,9 @@
     address = "10.10.10.11";
   };
 
+  # eno1 is the LAN uplink. The spare port can stay disconnected.
+  systemd.network.wait-online.ignoredInterfaces = [ "enp2s0" ];
+
   scrypted = {
     enable = true;
     # The router limits this to traffic entering its WAN interface and
