@@ -24,7 +24,6 @@
     domains = [ "vpn.kergaye.com" ];
     updateCron = "@every 30m";
   };
-  systemd.services.cloudflare-ddns.restartTriggers = [ ./gpu.nix ];
   adblock.enable = true;
   prometheus.server.enable = true;
   centralLogging.server.enable = true;
