@@ -14,6 +14,10 @@ creation_rules:
       - age: [*main, *node4]
   - path_regex: secrets/node4-drawing-inventory\.yaml$
     age: *node4
+  # Main can decrypt the staging bootstrap secrets so operators can recover them.
+  - path_regex: secrets/node4-(drawing-inventory-admin|tailscale)\.yaml$
+    key_groups:
+      - age: [*main, *node4]
   # Each UPS monitor authenticates to main's upsd with this shared password.
   # SOPS encrypts it independently for every participating host.
   - path_regex: secrets/ups\.yaml$
