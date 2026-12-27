@@ -58,9 +58,9 @@ The entrypoint is the flake. The flake pulls in the hostName at `hosts/xxx/confi
 
 ## Features
 
-- [ ] secret management
-- [ ] deployment tools
-- [ ] metrics
+- [x] secret management (SOPS + sops-nix)
+- [x] deployment tools (Comin, see [docs/lan-services.md](docs/lan-services.md#continuous-deployment-with-comin))
+- [x] metrics (Prometheus + Grafana on `main`)
 
 ### main
 
@@ -103,7 +103,6 @@ the Disko layout, installs the prebuilt `node1` system without requiring network
 access, and reboots. Confirm the USB is booted on the intended machine before
 using it: there is no interactive confirmation.
 
-- [x] immich
 - [ ] jellyfin
 - [x] homebridge
 - [ ] email server
@@ -116,12 +115,14 @@ nothing atm
 
 ### node 3
 
-- [ ] AI workflows
-- [ ] ups
+- [x] AI workflows (coding-agent stack)
+- [x] immich
+- [x] ups
 
 ### node 4
 
 - [ ] dev workflow
 - [ ] build server
 - [ ] nix store cache (other nodes and main read from)
-- [ ] ups
+- [x] Drawing Inventory staging (see [docs/drawing-inventory.md](docs/drawing-inventory.md))
+- [x] ups
