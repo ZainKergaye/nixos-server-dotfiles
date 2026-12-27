@@ -1,10 +1,15 @@
 {
   config,
+  inputs,
   lib,
+  options,
+  pkgs,
   ...
 }:
 let
   cfg = config.cominDeployment;
+  retentionOptions = options.services.comin.retention.type.getSubOptions [ ];
+  deploymentRetention = config.services.comin.retention;
 in
 {
   options.cominDeployment = with lib; {
@@ -34,6 +39,8 @@ in
   config = lib.mkIf cfg.enable {
     services.comin = {
       enable = true;
+      # Prefer the fallback over the option default, while allowing older Comin's mkDefault to win.
+      package = lib.mkOverride 1100 (pkgs.comin or inputs.comin.packages.${pkgs.stdenv.hostPlatform.system}.comin);
       hostname = config.networking.hostName;
       remotes = [
         {
@@ -47,6 +54,14 @@ in
         deployment_any_capacity = 8;
         deployment_successful_capacity = 5;
         deployment_boot_entry_capacity = 3;
+      } // lib.optionalAttrs (retentionOptions ? deployment_capacity) {
+        # Comin requires the history capacity to exceed the sum of the retention limits.
+        deployment_capacity = lib.mkDefault (
+          deploymentRetention.deployment_any_capacity
+          + deploymentRetention.deployment_successful_capacity
+          + deploymentRetention.deployment_boot_entry_capacity
+          + 1
+        );
       };
       exporter = {
         listen_address = "0.0.0.0";
