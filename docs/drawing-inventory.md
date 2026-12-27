@@ -16,19 +16,28 @@ ssh server@10.10.10.14 "mkdir -p ~/.local/state/drawing-inventory/gc-roots &&
 
 Update the package path in `hosts/node4/drawing-inventory.nix` and submit the dotfiles change for review. The host's Comin `testing-node4` branch can validate the service before the change lands on `master`.
 
-## Access the API
+## Give testers access over Tailscale
 
-Outside users can use [the public API docs](https://drawings.kergaye.com:3002/docs) once the firewall path and certificate are ready. Cloudflare DDNS maintains a DNS-only IPv4 record for `drawings.kergaye.com`. Caddy on `main` serves HTTPS on TCP port 3002 and proxies requests to node4. The node4 firewall accepts backend traffic from `main`.
+Node4 runs Tailscale and keeps Puma on `127.0.0.1:3002`. The HTTPS URL is available through the team's tailnet. Use a generic Tailscale hostname because it appears in public certificate logs.
 
-If `main`'s WAN interface is behind another router, forward TCP port 3002 on that router to TCP port 3002 on `main`'s WAN IPv4 address. ACME validates the certificate through Cloudflare DNS.
+1. On node4, run `sudo tailscale up --hostname=drawing-staging --accept-dns=false` and open the sign-in link with an account authorized to enroll the server in the team's tailnet. Approve the device if required. Node4 keeps using its existing DNS.
+2. In the tailnet policy, grant the staging testers' group access to `tcp:443` on this device. For example, tag node4 with `tag:drawing-staging` and add a grant with `src: ["group:drawing-testers"]`, `dst: ["tag:drawing-staging"]`, and `ip: ["tcp:443"]`. Define the group and tag ownership in the existing policy and check for broader rules that already allow access to this device.
+3. Run `sudo tailscale serve --bg 3002` on node4. Enable tailnet HTTPS when prompted, then use `tailscale serve status` to get the URL. The background configuration survives a restart.
+4. Have each tester connect their device to the tailnet, open `/docs` at that URL, and sign in to Drawing Inventory with their own account. Use the same HTTPS origin as the API base URL in the Android app.
 
-For direct access over the homelab LAN or VPN, forward node4's loopback port over SSH and open [the local API docs](http://127.0.0.1:3002/docs).
+If an earlier WAN test was configured, remove its upstream TCP 3002 forward and stale public DNS record. The existing WireGuard gateway can still be used for operator SSH.
 
-```sh
-ssh -N -L 3002:127.0.0.1:3002 server@10.10.10.14
-```
+### Verify access
 
-Create the first administrator on node4 and use the Rails executable from the package pinned in `hosts/node4/drawing-inventory.nix`. The task prompts for the password.
+On node4, `curl --fail-with-body http://127.0.0.1:3002/docs/openapi.yaml` should succeed. Use `ss -ltn 'sport = :3002'` to confirm the listener is on loopback.
+
+From an allowed Tailscale device, `/docs` should load and `/api/v1/me` should return `401` before sign-in. Sign in as a tester and verify `/api/v1/me` returns the expected role. From a device outside the tester grant, the Serve URL should be unreachable. Repeat the access check after a restart.
+
+See the [Tailscale Serve guide](https://tailscale.com/docs/features/tailscale-serve) and [grant syntax](https://tailscale.com/docs/reference/syntax/grants).
+
+## Create the first administrator
+
+On node4, use the Rails executable from the package pinned in `hosts/node4/drawing-inventory.nix`. The task prompts for the password.
 
 ```sh
 package=/nix/store/REPLACE_WITH_PINNED_PACKAGE
