@@ -23,6 +23,8 @@
   };
   netprobe.enable = true;
 
+  # Apply the same headless Intel display workaround as main on this HP MP9 G4.
+  boot.kernelParams = [ "i915.enable_dc=0" ];
   hardware.cpu.intel.updateMicrocode = true;
   boot.loader = {
     timeout = 4;
