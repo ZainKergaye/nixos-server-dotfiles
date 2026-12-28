@@ -47,6 +47,11 @@
         publicKey = "zMMBtTykYLBoiaP5CUzQ79tJJ8oeitiaAXDtA+662SM=";
         allowedIP = "10.100.0.4/32";
       }
+      {
+        name = "macbook";
+        publicKey = "IhooffCM9Ry8EOiTwAR8KZddVkkhbowe1tK639knChE=";
+        allowedIP = "10.100.0.5/32";
+      }
     ];
   };
 
