@@ -268,3 +268,27 @@ The configured repository URL is the public HTTPS GitHub URL. If this
 repository is private, override `cominDeployment.repository` with an
 authenticated transport and provision its credentials on every host before
 enabling Comin.
+
+### Weekly worker reboots
+
+`weekly-worker-maintenance.timer` on `main` starts on Sundays at 05:00
+America/Denver. If a worker reports a pending Comin reboot, the service posts
+to the existing `router-alerts` ntfy topic five minutes before starting the
+sequence. The workers are checked in order from `node1` through `node4`.
+`main` is rebooted manually when local recovery access is available.
+
+Each worker rechecks its Comin state and boot profile before scheduling the
+reboot. `node3` also checks for a running or queued Immich Borg backup. A
+confirmed skip allows the sequence to continue. After scheduling a reboot,
+the coordinator waits for the new boot ID, the expected Comin profile, the
+exporter, and the application units that were active beforehand. A failed
+recovery stops the sequence and sends an ntfy alert. Missed timer runs wait
+for the next Sunday.
+
+Check the timer and journal on `main` with
+`systemctl list-timers weekly-worker-maintenance.timer` and
+`journalctl -u weekly-worker-maintenance.service`. If a reboot was started
+but recovery could not be confirmed, the service keeps
+`/var/lib/weekly-worker-maintenance/pending-worker`. Verify the named worker
+and its services before clearing that file as root to let the next window
+proceed.
