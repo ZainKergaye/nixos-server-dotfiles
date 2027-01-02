@@ -7,8 +7,8 @@
 
 let
   # Stage this closure and its GC root on node4 before deploying with Comin.
-  # Drawing Inventory API main at a0b13b2b583d3478cbb2d74bb72e8538b32c414c.
-  package = "/nix/store/0pn157xrg8qxpnj8hpkfvh1rdinybgrs-drawing-inventory";
+  # Drawing Inventory API main at 4e18a4c54fbd263c5c7d096e1ef90ee6e75fa210.
+  package = "/nix/store/rynmf6higqn87gna3liq5m820nslvlxv-drawing-inventory";
   stateDirectory = "drawing-inventory";
   port = 3002;
 
