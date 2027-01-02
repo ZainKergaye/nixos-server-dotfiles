@@ -8,6 +8,7 @@
     ./immich
     ./lan-node
     ./logging
+    ./maintenance
     ./netprobe
     ./prometheus
     ./reverse_proxy
