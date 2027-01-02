@@ -41,7 +41,6 @@ in
             # Start with new logs on first deployment; subsequent starts resume
             # the durable cursor, including entries from a previous boot.
             since_now = true;
-            acknowledgements.enabled = true;
             # Do not feed Loki connection errors back into the same pipeline.
             exclude_units = [ "vector.service" ];
           };
@@ -59,6 +58,7 @@ in
               "http://${cfg.collectorAddress}:3101";
             # A collector outage must not prevent the agent from starting.
             healthcheck.enabled = false;
+            acknowledgements.enabled = true;
             encoding.codec = "json";
             labels = {
               job = "host-logs";
