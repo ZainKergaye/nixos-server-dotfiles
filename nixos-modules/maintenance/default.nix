@@ -9,6 +9,8 @@ let
   coordinator = config.router.lanHosts."main.s";
   account = "worker-maintenance";
   cominProfile = "/nix/var/nix/profiles/system-profiles/comin";
+  # Use a TZif path because sudo may drop the NixOS TZDIR environment variable.
+  mountainTime = ":${pkgs.tzdata}/share/zoneinfo/America/Denver";
   # Host keys verified against the SSH-derived age recipients in .sops.yaml.
   hostKeys = {
     node1 = "AAAAC3NzaC1lZDI1NTE5AAAAII3i9L6J0jLfOIiq9+4vtiubQmEzdjrFHAhkNSz9Cnip";
@@ -55,7 +57,7 @@ let
         exit 0
       }
 
-      [[ "$(TZ=America/Denver date +%u%H)" == 705 ]] ||
+      [[ "$(TZ=${lib.escapeShellArg mountainTime} date +%u%H)" == 705 ]] ||
         skip "outside the Sunday 05:00–06:00 Mountain window"
       metrics=$(${cominMetrics})
       grep -qx 'comin_need_to_reboot 1' <<< "$metrics" ||
@@ -163,6 +165,7 @@ in
         after = [ "network-online.target" "ntfy-sh.service" ];
         wants = [ "network-online.target" ];
         path = [ pkgs.openssh ];
+        environment.TZ = mountainTime;
         serviceConfig = {
           Type = "oneshot";
           DynamicUser = true;
